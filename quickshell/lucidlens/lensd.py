@@ -3,6 +3,7 @@
 # their thumbnails, a picture's details, saving edits, the trash, the clipboard,
 # and the other things qml can't do itself. a request is {op, id, ...}; the
 # reply carries the same id, and events carry "ev" instead
+import collections
 import concurrent.futures
 import datetime
 import hashlib
@@ -218,7 +219,7 @@ class Thumbs(threading.Thread):
     def __init__(self):
         super().__init__(daemon=True)
         self.lock = threading.Condition()
-        self.queue = []
+        self.queue = collections.deque()
         self.failed = set()
         self.rust_proc = None
         self.rust_dead = False
@@ -227,7 +228,9 @@ class Thumbs(threading.Thread):
         with self.lock:
             want = [(it["path"], it["mtime"]) for it in items]
             keys = {p for p, _ in want}
-            self.queue = want + [q for q in self.queue if q[0] not in keys]
+            pending = collections.deque(want)
+            pending.extend(q for q in self.queue if q[0] not in keys)
+            self.queue = pending
             self.lock.notify()
 
     def _use_rust(self):
@@ -278,7 +281,7 @@ class Thumbs(threading.Thread):
                 while not self.queue:
                     self.lock.wait()
                 while self.queue and len(batch) < limit:
-                    path, mtime = self.queue.pop(0)
+                    path, mtime = self.queue.popleft()
                     if (path, mtime) not in self.failed:
                         batch.append((path, mtime))
             if not batch:
