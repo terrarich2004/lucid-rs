@@ -216,8 +216,24 @@ QtObject {
             tab.clearing = false;
             tab.index = ({});
         }
+        // Unfiltered results stay in arrival order until searchDone. Keep
+        // the existing delegates and publish a fresh index for QML bindings.
+        var appendOnly = !ev.reset && !tab.searchDone && tab.filter.trim() === ""
+            && (!tab.rules || !tab.rules.length) && tab.model.count === tab.raw.length;
         tab.raw = tab.raw.concat(ev.items);
-        tab.apply();
+        if (!appendOnly) {
+            tab.apply();
+            return;
+        }
+
+        var idx = Object.assign({}, tab.index);
+        for (var i = 0; i < ev.items.length; i++) {
+            var item = tab.row(ev.items[i]);
+            idx[item.uri] = tab.model.count;
+            tab.model.append(item);
+        }
+        tab.index = idx;
+        tab.rev++;
     }
 
     function onSearchDone(ev) {
