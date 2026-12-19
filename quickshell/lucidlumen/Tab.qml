@@ -16,6 +16,8 @@ QtObject {
     property bool loading: false
     property string error: ""
     property var raw: []
+    property var _thumbRows: null
+    onRawChanged: tab._thumbRows = null
     property var _incoming: []
     property var free: ({ "free": 0, "total": 0 })
     property bool writable: true
@@ -233,12 +235,21 @@ QtObject {
         if (i !== undefined && i < tab.model.count && tab.model.get(i).uri === uri)
             tab.model.setProperty(i, "thumb", thumb);
 
-        for (var k = 0; k < tab.raw.length; k++) {
-            if (tab.raw[k].uri === uri) {
-                tab.raw[k].thumb = thumb;
-                break;
+        // The visible index excludes filtered rows. Build the raw lookup only
+        // when a thumbnail arrives, keeping the first match as before.
+        if (tab._thumbRows === null) {
+            var rows = Object.create(null);
+            var items = tab.raw;
+            for (var k = 0; k < items.length; k++) {
+                var item = items[k];
+                if (rows[item.uri] === undefined)
+                    rows[item.uri] = item;
             }
+            tab._thumbRows = rows;
         }
+        var target = tab._thumbRows[uri];
+        if (target !== undefined)
+            target.thumb = thumb;
     }
 
     // ---- searching below this folder
