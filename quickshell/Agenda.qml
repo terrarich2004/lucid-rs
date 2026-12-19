@@ -105,12 +105,33 @@ Singleton {
     function upcoming(limit) {
         var now = Loc.now();
         var out = [];
-        for (var i = 0; i < root.all.length; i++) {
-            var at = root.nextAt(root.all[i], now);
-            if (at)
-                out.push({ "item": root.all[i], "at": at });
+        var items = root.all;
+        var first = null;
+        var earliest = Infinity;
+        var tied = false;
+        for (var i = 0; i < items.length; i++) {
+            var at = root.nextAt(items[i], now);
+            if (!at)
+                continue;
 
+            var entry = { "item": items[i], "at": at };
+            out.push(entry);
+            if (limit === 1) {
+                var time = at.getTime();
+                if (time < earliest) {
+                    earliest = time;
+                    first = entry;
+                    tied = false;
+                } else if (time === earliest) {
+                    tied = true;
+                }
+            }
         }
+        // The per-second "next" binding only needs the minimum. Keep Qt's
+        // original sort for simultaneous events so the same reminder wins.
+        if (limit === 1 && !tied)
+            return first ? [first] : [];
+
         out.sort((a, b) => {
             return a.at - b.at;
         });
