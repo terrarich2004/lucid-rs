@@ -168,13 +168,16 @@ QtObject {
         if (ev.reset)
             tab._incoming = [];
 
-        tab._incoming = tab._incoming.concat(ev.items);
+        // Keep the staging array private so later batches can grow in place.
+        var incoming = tab._incoming;
+        for (var i = 0; i < ev.items.length; i++)
+            incoming.push(ev.items[i]);
         if (ev.error && !ev.connect)
             tab.error = ev.error;
 
         // a fresh folder shows its first batch at once; the rest lands together
         if (ev.reset && tab.model.count === 0 && ev.items.length > 0) {
-            tab.raw = tab._incoming;
+            tab.raw = incoming.slice();
             tab.apply();
         }
     }
