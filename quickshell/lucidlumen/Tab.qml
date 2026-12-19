@@ -392,7 +392,7 @@ QtObject {
         return out;
     }
 
-    function matches(it, rules) {
+    function matches(it, rules, patterns) {
         var name = (it.name || "").toLowerCase(), mime = it.mime || "";
         for (var i = 0; i < rules.length; i++) {
             var kind = rules[i][0], pat = String(rules[i][1]);
@@ -401,8 +401,12 @@ QtObject {
                     return true;
 
             } else {
-                var re = "^" + pat.toLowerCase().replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$";
-                if (new RegExp(re).test(name))
+                // Compile on first use so skipped rules stay unevaluated.
+                if (!patterns[i]) {
+                    var re = "^" + pat.toLowerCase().replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$";
+                    patterns[i] = new RegExp(re);
+                }
+                if (patterns[i].test(name))
                     return true;
 
             }
@@ -414,10 +418,12 @@ QtObject {
         var f = tab.filter.trim().toLowerCase();
         var list = tab.raw;
         var rules = tab.rules;
-        if (rules && rules.length > 0)
+        if (rules && rules.length > 0) {
+            var patterns = [];
             list = list.filter(function(it) {
-                return it.kind === "dir" || tab.matches(it, rules);
+                return it.kind === "dir" || tab.matches(it, rules, patterns);
             });
+        }
 
         if (f !== "")
             list = list.filter(function(it) {
