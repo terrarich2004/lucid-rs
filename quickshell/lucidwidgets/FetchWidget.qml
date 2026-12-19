@@ -49,12 +49,15 @@ WidgetBody {
     readonly property var swatches: [Theme.primary, Theme.secondary, Theme.tertiary, Theme.error, Theme.primaryContainer, Theme.secondaryContainer, Theme.tertiaryContainer, Theme.surfaceHighest]
 
     defaultTone: "surface"
+    // The host arrives after construction. Each output owns its subscription
+    // so retiring a hidden copy cannot stop the visible one.
+    readonly property string pollTag: "fetch-" + Math.random().toString(36).slice(2)
+    onLiveChanged: Sys.hold(w.pollTag, w.live, 5000)
     Component.onCompleted: {
-        if (!w.preview)
-            Sys.hold("fetch-" + w.uid, true, 5000);
-
+        if (w.live)
+            Sys.hold(w.pollTag, true, 5000);
     }
-    Component.onDestruction: Sys.hold("fetch-" + w.uid, false)
+    Component.onDestruction: Sys.hold(w.pollTag, false)
 
     // card: the mark and who you are, then a labelled list
     Item {
