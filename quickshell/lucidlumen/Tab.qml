@@ -431,6 +431,34 @@ QtObject {
         };
     }
 
+    // Moving a row to the front of the unmatched suffix leaves all other
+    // rows in their original relative order. A Fenwick tree counts the rows
+    // already taken before each original position, without rescanning QML.
+    function remainingRows(m, start) {
+        var length = m.count - start;
+        var first = Object.create(null);
+        var next = [];
+        var taken = new Int32Array(length + 1);
+        for (var i = length; i > 0; i--) {
+            var uri = m.get(start + i - 1).uri;
+            next[i] = first[uri]; // preserve the first match for duplicate URIs
+            first[uri] = i;
+        }
+        return function(uri, offset) {
+            var pos = first[uri];
+            if (pos === undefined)
+                return -1;
+
+            first[uri] = next[pos];
+            var row = offset + pos - 1;
+            for (var j = pos - 1; j > 0; j -= j & -j)
+                row -= taken[j];
+            for (var k = pos; k <= length; k += k & -k)
+                taken[k]++;
+            return row;
+        };
+    }
+
     // the model walks to the new order with the fewest moves, so delegates,
     // their thumbnails and the scroll position all survive a refresh
     function apply() {
@@ -443,23 +471,21 @@ QtObject {
                 m.remove(j);
 
         }
-        var at = ({});
-        for (var k = 0; k < m.count; k++) at[m.get(k).uri] = k
+        var idx = ({});
+        var take = null;
         for (var n = 0; n < want.length; n++) {
             var w = tab.row(want[n]);
-            if (n < m.count && m.get(n).uri === w.uri) {
-                var cur = m.get(n);
+            idx[w.uri] = n;
+            var cur = n < m.count ? m.get(n) : null;
+            if (!take && cur && cur.uri !== w.uri)
+                take = tab.remainingRows(m, n);
+
+            var found = take ? take(w.uri, n) : (cur ? n : -1);
+            if (found === n) {
                 if (cur.mtime !== w.mtime || cur.size !== w.size || cur.label !== w.label || (w.thumb && cur.thumb !== w.thumb) || cur.slot !== w.slot || cur.icon !== w.icon)
                     m.set(n, w);
 
                 continue;
-            }
-            var found = -1;
-            for (var s = n + 1; s < m.count; s++) {
-                if (m.get(s).uri === w.uri) {
-                    found = s;
-                    break;
-                }
             }
             if (found >= 0) {
                 m.move(found, n, 1);
@@ -469,8 +495,6 @@ QtObject {
             }
         }
         while (m.count > want.length)m.remove(m.count - 1)
-        var idx = ({});
-        for (var q = 0; q < m.count; q++) idx[m.get(q).uri] = q
         tab.index = idx;
         // a selection only holds what is still there
         var nsel = ({}), c = 0;
