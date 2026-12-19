@@ -8,13 +8,23 @@ pragma Singleton
 Singleton {
     id: root
 
-    // tag -> the refresh it asked for, in ms; the quickest one wins
+    // The fastest subscriber sets the interval. Only GPU readers need nvidia-smi.
     property var holders: ({})
     readonly property bool active: Object.keys(root.holders).length > 0
     readonly property int intervalMs: {
         var ms = 5000;
-        for (var k in root.holders) ms = Math.min(ms, root.holders[k])
+        for (var k in root.holders) ms = Math.min(ms, root.holders[k].ms)
         return Math.max(1000, ms);
+    }
+    readonly property bool pollNvidia: {
+        if (!root.info.nvidia)
+            return false;
+
+        for (var k in root.holders) {
+            if (root.holders[k].gpu)
+                return true;
+        }
+        return false;
     }
     readonly property int historyLength: 60
 
@@ -54,10 +64,10 @@ Singleton {
     property real _prevTx: -1
     property double _prevAt: 0
 
-    function hold(tag, on, ms) {
+    function hold(tag, on, ms, gpu) {
         var next = Object.assign({}, root.holders);
         if (on)
-            next[tag] = ms || 2000;
+            next[tag] = { "ms": ms || 2000, "gpu": gpu === true };
         else
             delete next[tag];
         root.holders = next;
@@ -216,7 +226,7 @@ Singleton {
     Process {
         id: poll
 
-        command: root.rustPollFallback ? ["sh", "-c", "echo @cpu; head -1 /proc/stat; echo @mhz; grep -m8 '^cpu MHz' /proc/cpuinfo | cut -d: -f2; echo @mem; grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo; echo @disk; df -B1 --output=size,used,avail / | tail -1; echo @up; cat /proc/uptime; echo @load; cat /proc/loadavg; echo @net; tail -n +3 /proc/net/dev; echo @temp; t=''; for want in coretemp k10temp zenpower cpu_thermal; do for h in /sys/class/hwmon/hwmon*; do n=$(cat \"$h/name\" 2>/dev/null); [ \"$n\" = \"$want\" ] || continue; [ -r \"$h/temp1_input\" ] && t=$(cat \"$h/temp1_input\") && break 2; done; done; if [ -z \"$t\" ]; then for h in /sys/class/hwmon/hwmon*; do n=$(cat \"$h/name\" 2>/dev/null); [ \"$n\" = acpitz ] || continue; [ -r \"$h/temp1_input\" ] && t=$(cat \"$h/temp1_input\") && break; done; fi; [ -z \"$t\" ] && [ -r /sys/class/thermal/thermal_zone0/temp ] && t=$(cat /sys/class/thermal/thermal_zone0/temp); echo \"$t\"; echo @gpu; for c in /sys/class/drm/card*/device/gpu_busy_percent; do [ -r \"$c\" ] && cat \"$c\" && exit 0; done; " + (root.info.nvidia ? "nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -1" : "true")] : (root.info.nvidia ? [root.rustBin, "sys-poll", "--nvidia"] : [root.rustBin, "sys-poll"])
+        command: root.rustPollFallback ? ["sh", "-c", "echo @cpu; head -1 /proc/stat; echo @mhz; grep -m8 '^cpu MHz' /proc/cpuinfo | cut -d: -f2; echo @mem; grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo; echo @disk; df -B1 --output=size,used,avail / | tail -1; echo @up; cat /proc/uptime; echo @load; cat /proc/loadavg; echo @net; tail -n +3 /proc/net/dev; echo @temp; t=''; for want in coretemp k10temp zenpower cpu_thermal; do for h in /sys/class/hwmon/hwmon*; do n=$(cat \"$h/name\" 2>/dev/null); [ \"$n\" = \"$want\" ] || continue; [ -r \"$h/temp1_input\" ] && t=$(cat \"$h/temp1_input\") && break 2; done; done; if [ -z \"$t\" ]; then for h in /sys/class/hwmon/hwmon*; do n=$(cat \"$h/name\" 2>/dev/null); [ \"$n\" = acpitz ] || continue; [ -r \"$h/temp1_input\" ] && t=$(cat \"$h/temp1_input\") && break; done; fi; [ -z \"$t\" ] && [ -r /sys/class/thermal/thermal_zone0/temp ] && t=$(cat /sys/class/thermal/thermal_zone0/temp); echo \"$t\"; echo @gpu; for c in /sys/class/drm/card*/device/gpu_busy_percent; do [ -r \"$c\" ] && cat \"$c\" && exit 0; done; " + (root.pollNvidia ? "nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -1" : "true")] : (root.pollNvidia ? [root.rustBin, "sys-poll", "--nvidia"] : [root.rustBin, "sys-poll"])
         onStarted: root.rustPollOk = false
         onExited: (code) => {
             if (!root.rustPollFallback && !root.rustPollOk && code !== 0 && !poll.running) {

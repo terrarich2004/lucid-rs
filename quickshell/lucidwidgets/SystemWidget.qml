@@ -92,7 +92,7 @@ WidgetBody {
             "detail": w.temp > 80 ? I18n.tr("Running hot") : I18n.tr("CPU package")
         });
 
-        if (w.opt("showGpu") === true && w.gpu >= 0)
+        if (w.wantsGpu && w.gpu >= 0)
             out.push({
             "key": "gpu",
             "label": I18n.tr("Graphics"),
@@ -130,16 +130,15 @@ WidgetBody {
     // The host arrives after construction. Each output owns its subscription
     // so retiring a hidden copy cannot stop the visible one.
     readonly property string pollTag: "system-" + Math.random().toString(36).slice(2)
-    onLiveChanged: Sys.hold(w.pollTag, w.live, w.pollMs)
-    Component.onCompleted: {
-        if (w.live)
-            Sys.hold(w.pollTag, true, w.pollMs);
+    readonly property bool wantsGpu: w.opt("showGpu") === true
+    function updatePoll() {
+        Sys.hold(w.pollTag, w.live, w.pollMs, w.wantsGpu);
     }
+    onLiveChanged: w.updatePoll()
+    onWantsGpuChanged: if (w.live) w.updatePoll()
+    onPollMsChanged: if (w.live) w.updatePoll()
+    Component.onCompleted: if (w.live) w.updatePoll()
     Component.onDestruction: Sys.hold(w.pollTag, false)
-    onPollMsChanged: {
-        if (w.live)
-            Sys.hold(w.pollTag, true, w.pollMs);
-    }
 
     // rings: one thick m3 ring per reading, the icon inside, the number under it
     Row {
