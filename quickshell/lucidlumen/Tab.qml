@@ -303,27 +303,28 @@ QtObject {
 
     // ---- sorting, filtering and keeping the model in step
 
-    function natural(a, b) {
-        var ra = /(\d+)|(\D+)/g, rb = /(\d+)|(\D+)/g;
-        a = a.toLowerCase();
-        b = b.toLowerCase();
-        for (; ; ) {
-            var ma = ra.exec(a), mb = rb.exec(b);
-            if (!ma || !mb)
-                return (ma ? 1 : 0) - (mb ? 1 : 0);
+    // Tokenize only names that reach the tie-breaker, once per sort.
+    function natural(a, b, cache) {
+        var left = cache[a] || (cache[a] = a.toLowerCase().match(/\d+|\D+/g) || []);
+        var right = cache[b] || (cache[b] = b.toLowerCase().match(/\d+|\D+/g) || []);
+        var count = Math.min(left.length, right.length);
+        for (var i = 0; i < count; i++) {
+            var x = left[i], y = right[i];
+            if (x === y)
+                continue;
 
-            if (ma[1] !== undefined && mb[1] !== undefined) {
-                var d = Number(ma[1]) - Number(mb[1]);
+            if (/^\d/.test(x) && /^\d/.test(y)) {
+                var d = Number(x) - Number(y);
                 if (d !== 0)
                     return d;
 
-                if (ma[1].length !== mb[1].length)
-                    return ma[1].length - mb[1].length;
-
-            } else if (ma[0] !== mb[0]) {
-                return ma[0] < mb[0] ? -1 : 1;
+                if (x.length !== y.length)
+                    return x.length - y.length;
+            } else {
+                return x < y ? -1 : 1;
             }
         }
+        return left.length - right.length;
     }
 
     function sortSpec() {
@@ -347,6 +348,7 @@ QtObject {
         var s = tab.app.sortOf(tab.path), key = s.key, desc = s.desc, dirsFirst = tab.app.prefs.foldersFirst;
         tab._sortSpec = tab.sortSpec();
         var nat = tab.natural, typeOf = tab.typeOf;
+        var names = Object.create(null);
         var out = list.slice();
         out.sort(function(a, b) {
             if (dirsFirst && (a.kind === "dir") !== (b.kind === "dir"))
@@ -365,7 +367,7 @@ QtObject {
                 return desc ? -r : r;
 
             // a tie goes by name, a to z, whichever way the rest runs
-            r = nat(a.label || a.name, b.label || b.name);
+            r = nat(a.label || a.name, b.label || b.name, names);
             return key === "name" && desc ? -r : r;
         });
         return out;
