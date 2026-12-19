@@ -127,16 +127,18 @@ WidgetBody {
         return w.inkAccent;
     }
 
+    // The host arrives after construction. Each output owns its subscription
+    // so retiring a hidden copy cannot stop the visible one.
+    readonly property string pollTag: "system-" + Math.random().toString(36).slice(2)
+    onLiveChanged: Sys.hold(w.pollTag, w.live, w.pollMs)
     Component.onCompleted: {
-        if (!w.preview)
-            Sys.hold(w.uid || "w", true, w.pollMs);
-
+        if (w.live)
+            Sys.hold(w.pollTag, true, w.pollMs);
     }
-    Component.onDestruction: Sys.hold(w.uid || "w", false)
+    Component.onDestruction: Sys.hold(w.pollTag, false)
     onPollMsChanged: {
-        if (!w.preview)
-            Sys.hold(w.uid || "w", true, w.pollMs);
-
+        if (w.live)
+            Sys.hold(w.pollTag, true, w.pollMs);
     }
 
     // rings: one thick m3 ring per reading, the icon inside, the number under it
