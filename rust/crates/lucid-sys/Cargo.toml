@@ -1,0 +1,11 @@
+[package]
+name = "lucid-sys"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rustix = { workspace = true, features = ["fs"] }
+
+[lints]
+workspace = true

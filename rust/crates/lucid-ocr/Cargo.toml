@@ -1,0 +1,19 @@
+[package]
+name = "lucid-ocr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+fast_image_resize.workspace = true
+image.workspace = true
+lucid-core = { path = "../lucid-core" }
+lucid-media = { path = "../lucid-media" }
+rayon.workspace = true
+roxmltree.workspace = true
+rxing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

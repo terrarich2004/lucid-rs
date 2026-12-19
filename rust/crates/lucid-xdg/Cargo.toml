@@ -1,0 +1,25 @@
+[package]
+name = "lucid-xdg"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+futures-util.workspace = true
+image.workspace = true
+inotify.workspace = true
+jiff.workspace = true
+libc.workspace = true
+lucid-core = { path = "../lucid-core", features = ["dbus"] }
+rayon.workspace = true
+roxmltree.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha-crypt.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+toml_edit.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

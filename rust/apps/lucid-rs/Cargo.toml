@@ -1,0 +1,19 @@
+[package]
+name = "lucid-rs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lucid-bt = { path = "../../crates/lucid-bt" }
+lucid-media = { path = "../../crates/lucid-media" }
+lucid-net = { path = "../../crates/lucid-net" }
+lucid-ocr = { path = "../../crates/lucid-ocr" }
+lucid-palette = { path = "../../crates/lucid-palette" }
+lucid-storage = { path = "../../crates/lucid-storage" }
+lucid-sys = { path = "../../crates/lucid-sys" }
+lucid-watch = { path = "../../crates/lucid-watch" }
+lucid-xdg = { path = "../../crates/lucid-xdg" }
+
+[lints]
+workspace = true

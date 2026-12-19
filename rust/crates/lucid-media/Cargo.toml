@@ -1,0 +1,19 @@
+[package]
+name = "lucid-media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+fast_image_resize.workspace = true
+image.workspace = true
+libc.workspace = true
+lucid-core = { path = "../lucid-core" }
+png.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+turbojpeg.workspace = true
+
+[lints]
+workspace = true

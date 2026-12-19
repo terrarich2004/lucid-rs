@@ -1,0 +1,38 @@
+# Build & cache artifacts
+**/target/
+**/__pycache__/
+*.pyc
+*.pyo
+*.profraw
+*.profdata
+pgo-data/
+.venv/
+staging/
+
+# Backups & editor files
+backups/
+*.bak
+*.orig
+*.swp
+*~
+.vscode/
+.idea/
+.DS_Store
+
+# Personal / runtime configuration and state
+quickshell/lucidbar/blur.json
+quickshell/lucidbar/clock_reminders.json
+quickshell/lucidbar/mpris_shazam.json
+quickshell/luciddesktop/icons.json
+quickshell/luciddocks/pinned.json
+quickshell/luciddocks/usage.json
+quickshell/luciddocks/wallpaper.json
+quickshell/lucidkeys/state.json
+quickshell/lucidmoji/config.json
+quickshell/lucidmoji/state.json
+quickshell/lucidprefs/prefs.json
+quickshell/lucidwidgets/widgets.json
+*.pem
+*.key
+.env
+.env.*

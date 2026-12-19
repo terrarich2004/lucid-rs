@@ -1,0 +1,19 @@
+[package]
+name = "lucid-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+dbus = ["dep:zbus"]
+pulse = []
+
+[dependencies]
+libc.workspace = true
+rustix = { workspace = true, features = ["process"] }
+serde.workspace = true
+serde_json.workspace = true
+zbus = { workspace = true, optional = true }
+
+[lints]
+workspace = true

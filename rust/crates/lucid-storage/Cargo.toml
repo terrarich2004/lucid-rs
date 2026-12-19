@@ -1,0 +1,19 @@
+[package]
+name = "lucid-storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+jwalk.workspace = true
+libc.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+xxhash-rust.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
